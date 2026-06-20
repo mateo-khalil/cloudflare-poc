@@ -1,0 +1,12 @@
+{
+  "name": "fastbytes-poc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PoC de materialización de la arquitectura FastBytes sobre Cloudflare (Workers + Durable Objects + Queues + KV). Corre 100% local con wrangler dev — sin cuenta. wrangler se resuelve desde el node_modules de la raíz del workspace.",
+  "scripts": {
+    "dev": "wrangler dev --port 8799",
+    "verify": "node verify.mjs",
+    "deploy": "wrangler deploy"
+  }
+}

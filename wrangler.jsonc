@@ -1,0 +1,40 @@
+{
+  // PoC de materialización — Plataforma FastBytes sobre Cloudflare (INF0550).
+  // Demuestra: plataforma única config-driven (KV), coordinador de pedido por
+  // local (Durable Object) y backbone de eventos (Queues). Corre 100% local con
+  // `wrangler dev` (Miniflare) — no requiere cuenta Cloudflare.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fastbytes-poc",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+
+  // Config y feature flags por país (lectura de borde, eventualmente consistente).
+  // En la solución real es la fuente de "una sola plataforma, diferencias por configuración".
+  "kv_namespaces": [
+    { "binding": "CONFIG", "id": "fastbytes_config_local" }
+  ],
+
+  // Coordinador de pedido con estado fuerte por entidad (1 instancia por local).
+  // Serializa las transiciones del ciclo de vida del pedido sin condiciones de carrera.
+  "durable_objects": {
+    "bindings": [
+      { "name": "PEDIDOS", "class_name": "PedidoCoordinator" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PedidoCoordinator"] }
+  ],
+
+  // Backbone de eventos (pub/sub asíncrono): el productor publica hechos de dominio
+  // y el consumidor materializa cocina + analítica desacopladas del camino del pedido.
+  "queues": {
+    "producers": [
+      { "binding": "EVENTOS", "queue": "fastbytes-eventos" }
+    ],
+    "consumers": [
+      { "queue": "fastbytes-eventos", "max_batch_size": 10, "max_batch_timeout": 1 }
+    ]
+  },
+
+  "observability": { "enabled": true }
+}
